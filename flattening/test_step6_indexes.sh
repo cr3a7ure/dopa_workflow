@@ -2,9 +2,11 @@
 set -e
 
 HOST="${PGHOST:-localhost}"
-USER="${PGUSER:-postgres}"
-DB="${PGDATABASE:-dopa}"
-dbpar2="-h ${HOST} -U ${USER} -d ${DB}"
+PORT="${PGPORT:-5555}"
+USER="${PGUSER:-testuser}"
+DB="${PGDATABASE:-dopa_test}"
+export PGPASSWORD="${PGPASSWORD:-testpass}"
+dbpar2="-h ${HOST} -p ${PORT} -U ${USER} -d ${DB}"
 
 echo "=============================================="
 echo "STEP 6: Testing Index Performance"
@@ -14,7 +16,7 @@ echo "[1/4] Creating test table..."
 psql ${dbpar2} -c "
 DROP TABLE IF EXISTS test_step6;
 CREATE TABLE test_step6 AS
-SELECT * FROM cep202003.dc_tiled_all
+SELECT * FROM cep_test.dc_tiled_all
 WHERE qid BETWEEN 18000 AND 18099
   AND geom IS NOT NULL;
 "

@@ -9,10 +9,12 @@
 set -e
 
 HOST="${PGHOST:-localhost}"
-USER="${PGUSER:-postgres}"
-DB="${PGDATABASE:-dopa}"
+PORT="${PGPORT:-5555}"
+USER="${PGUSER:-testuser}"
+DB="${PGDATABASE:-dopa_test}"
+export PGPASSWORD="${PGPASSWORD:-testpass}"
 
-dbpar2="-h ${HOST} -U ${USER} -d ${DB}"
+dbpar2="-h ${HOST} -p ${PORT} -U ${USER} -d ${DB}"
 
 echo "=============================================="
 echo "STEP 3: Testing Batch Rasterization"
@@ -56,11 +58,11 @@ SELECT
         )
     ) as geom
 FROM (
-    SELECT 1 as fid, ST_GeomFromText('POLYGON((0 0, 5 0, 5 5, 0 5, 0 0))') as geom
+    SELECT 1 as fid, ST_GeomFromText('POLYGON((0 0, 5 0, 5 5, 0 5, 0 0))', 4326) as geom
     UNION ALL
-    SELECT 2 as fid, ST_GeomFromText('POLYGON((5 0, 10 0, 10 5, 5 5, 5 0))') as geom
+    SELECT 2 as fid, ST_GeomFromText('POLYGON((5 0, 10 0, 10 5, 5 5, 5 0))', 4326) as geom
     UNION ALL
-    SELECT 3 as fid, ST_GeomFromText('POLYGON((0 5, 5 5, 5 10, 0 10, 0 5))') as geom
+    SELECT 3 as fid, ST_GeomFromText('POLYGON((0 5, 5 5, 5 10, 0 10, 0 5))', 4326) as geom
 ) f;
 SQL
 
@@ -82,11 +84,11 @@ BEGIN
         ST_AsRaster(geom, rast_template, '1BB', 1, 0) as rast,
         ST_Polygon(ST_AsRaster(geom, rast_template, '1BB', 1, 0)) as geom
     FROM (
-        SELECT 1 as fid, ST_GeomFromText('POLYGON((0 0, 5 0, 5 5, 0 5, 0 0))') as geom
+        SELECT 1 as fid, ST_GeomFromText('POLYGON((0 0, 5 0, 5 5, 0 5, 0 0))', 4326) as geom
         UNION ALL
-        SELECT 2 as fid, ST_GeomFromText('POLYGON((5 0, 10 0, 10 5, 5 5, 5 0))') as geom
+        SELECT 2 as fid, ST_GeomFromText('POLYGON((5 0, 10 0, 10 5, 5 5, 5 0))', 4326) as geom
         UNION ALL
-        SELECT 3 as fid, ST_GeomFromText('POLYGON((0 5, 5 5, 5 10, 0 10, 0 5))') as geom
+        SELECT 3 as fid, ST_GeomFromText('POLYGON((0 5, 5 5, 5 10, 0 10, 0 5))', 4326) as geom
     ) f;
 END $$;
 SQL

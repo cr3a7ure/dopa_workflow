@@ -9,10 +9,13 @@
 set -e
 
 HOST="${PGHOST:-localhost}"
-USER="${PGUSER:-postgres}"
-DB="${PGDATABASE:-dopa}"
+PORT="${PGPORT:-5555}"
+USER="${PGUSER:-testuser}"
+DB="${PGDATABASE:-dopa_test}"
+export PGPASSWORD="${PGPASSWORD:-testpass}"
 
-dbpar2="-h ${HOST} -U ${USER} -d ${DB}"
+dbpar2="-h ${HOST} -p ${PORT} -U ${USER} -d ${DB}"
+export PGPASSWORD
 
 echo "=============================================="
 echo "STEP 2: Testing Parallel Execution"
@@ -39,12 +42,12 @@ SELECT
     fid,
     geom,
     ST_NPoints(geom) as npoints
-FROM cep202003.dc_tiled_all
-WHERE qid BETWEEN 18000 AND 18099
+FROM cep_test.a_input_country
+WHERE qid BETWEEN 18000 AND 18100
   AND geom IS NOT NULL;
 
-CREATE INDEX test_step2_qid_idx ON test_step2(qid);
-CREATE INDEX test_step2_geom_idx ON test_step2 USING GIST(geom);
+CREATE INDEX test_step2_qid_idx ON test_step2.large_table(qid);
+CREATE INDEX test_step2_geom_idx ON test_step2.large_table USING GIST(geom);
 SQL
 
 count=$(psql ${dbpar2} -t -c "SELECT COUNT(*) FROM test_step2.large_table;")
@@ -56,7 +59,7 @@ echo "[4/6] Testing SEQUENTIAL execution..."
 psql ${dbpar2} -c "SET max_parallel_workers_per_gather = 0;"
 time psql ${dbpar2} -t -c "
 SELECT qid, COUNT(*), SUM(npoints)
-FROM test_step2
+FROM test_step2.large_table
 GROUP BY qid
 ORDER BY qid;
 " > /dev/null
@@ -71,13 +74,13 @@ echo "Parallel plan:"
 psql ${dbpar2} -c "
 EXPLAIN (COSTS OFF)
 SELECT qid, COUNT(*), SUM(npoints)
-FROM test_step2
+FROM test_step2.large_table
 GROUP BY qid;
 " | grep -E "(Parallel|Group|Hash)"
 
 time psql ${dbpar2} -t -c "
 SELECT qid, COUNT(*), SUM(npoints)
-FROM test_step2
+FROM test_step2.large_table
 GROUP BY qid
 ORDER BY qid;
 " > /dev/null
@@ -87,7 +90,7 @@ echo ""
 echo "[6/6] Checking parallel execution..."
 psql ${dbpar2} -c "
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT COUNT(*) FROM test_step2 WHERE qid = 18050;
+SELECT COUNT(*) FROM test_step2.large_table WHERE qid = 18050;
 " | grep -i "parallel" || echo "Note: Parallel may not show for single-row queries"
 
 # Cleanup

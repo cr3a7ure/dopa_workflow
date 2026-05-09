@@ -2,9 +2,11 @@
 set -e
 
 HOST="${PGHOST:-localhost}"
-USER="${PGUSER:-postgres}"
-DB="${PGDATABASE:-dopa}"
-dbpar2="-h ${HOST} -U ${USER} -d ${DB}"
+PORT="${PGPORT:-5555}"
+USER="${PGUSER:-testuser}"
+DB="${PGDATABASE:-dopa_test}"
+export PGPASSWORD="${PGPASSWORD:-testpass}"
+dbpar2="-h ${HOST} -p ${PORT} -U ${USER} -d ${DB}"
 
 echo "=============================================="
 echo "STEP 5: Testing PostgreSQL Tuning"
@@ -17,21 +19,23 @@ psql ${dbpar2} -c "SHOW max_parallel_workers;"
 
 echo "[2/4] Applying tuning (test session only)..."
 psql ${dbpar2} << 'SQL'
-ALTER SESSION SET shared_buffers = '1GB';
-ALTER SESSION SET work_mem = '256MB';
-ALTER SESSION SET maintenance_work_mem = '512MB';
-ALTER SESSION SET max_parallel_workers_per_gather = 4;
-ALTER SESSION SET parallel_tuple_cost = 0.001;
+SET work_mem = '64MB';
+SET maintenance_work_mem = '256MB';
+SET max_parallel_workers_per_gather = 4;
+SET parallel_tuple_cost = 0.001;
 SQL
 
 echo "[3/4] Running benchmark query..."
 time psql ${dbpar2} -t -c "
-SELECT COUNT(*) FROM cep202003.dc_tiled_all WHERE qid BETWEEN 18000 AND 18050;
+SELECT COUNT(*) FROM cep_test.dc_tiled_all WHERE qid BETWEEN 18000 AND 18050;
 " > /dev/null
 
 echo "[4/4] Restoring defaults..."
 psql ${dbpar2} << 'SQL'
-ALTER SESSION RESET ALL;
+RESET work_mem;
+RESET maintenance_work_mem;
+RESET max_parallel_workers_per_gather;
+RESET parallel_tuple_cost;
 SQL
 
 echo ""

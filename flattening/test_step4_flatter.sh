@@ -9,10 +9,12 @@
 set -e
 
 HOST="${PGHOST:-localhost}"
-USER="${PGUSER:-postgres}"
-DB="${PGDATABASE:-dopa}"
+PORT="${PGPORT:-5555}"
+USER="${PGUSER:-testuser}"
+DB="${PGDATABASE:-dopa_test}"
+export PGPASSWORD="${PGPASSWORD:-testpass}"
 
-dbpar2="-h ${HOST} -U ${USER} -d ${DB}"
+dbpar2="-h ${HOST} -p ${PORT} -U ${USER} -d ${DB}"
 
 echo "=============================================="
 echo "STEP 4: Testing Flatten Optimization"
@@ -31,17 +33,17 @@ SELECT
     (ROW_NUMBER() OVER () - 1) / 3 + 1 as fid,
     geom
 FROM (
-    SELECT ST_GeomFromText('POLYGON((0 0, 5 0, 5 5, 0 5, 0 0))') as geom
+    SELECT ST_GeomFromText('POLYGON((0 0, 5 0, 5 5, 0 5, 0 0))', 4326) as geom
     UNION ALL
-    SELECT ST_GeomFromText('POLYGON((5 0, 10 0, 10 5, 5 5, 5 0))') as geom
+    SELECT ST_GeomFromText('POLYGON((5 0, 10 0, 10 5, 5 5, 5 0))', 4326) as geom
     UNION ALL
-    SELECT ST_GeomFromText('POLYGON((0 5, 5 5, 5 10, 0 10, 0 5))') as geom
+    SELECT ST_GeomFromText('POLYGON((0 5, 5 5, 5 10, 0 10, 0 5))', 4326) as geom
     UNION ALL
-    SELECT ST_GeomFromText('POLYGON((5 5, 10 5, 10 10, 5 10, 5 5))') as geom
+    SELECT ST_GeomFromText('POLYGON((5 5, 10 5, 10 10, 5 10, 5 5))', 4326) as geom
     UNION ALL
-    SELECT ST_GeomFromText('POLYGON((10 0, 15 0, 15 5, 10 5, 10 0))') as geom
+    SELECT ST_GeomFromText('POLYGON((10 0, 15 0, 15 5, 10 5, 10 0))', 4326) as geom
     UNION ALL
-    SELECT ST_GeomFromText('POLYGON((10 5, 15 5, 15 10, 10 10, 10 5))') as geom
+    SELECT ST_GeomFromText('POLYGON((10 5, 15 5, 15 10, 10 10, 10 5))', 4326) as geom
 ) geoms;
 SQL
 
@@ -70,15 +72,15 @@ echo "New method: ${time_new}"
 
 echo "[4/4] Verifying results..."
 result=$(psql ${dbpar2} -t -c "
-SELECT COUNT(*) as polygon_count
-FROM (
-    SELECT ST_Polygonize(ST_Node(ST_Union(geom))) as result
+WITH unions AS (
+    SELECT ST_Node(ST_Union(geom)) as geom
     FROM test_step4.tiled
     WHERE qid = 18000
-    GROUP BY qid
-) sub;
-")
-echo "Polygons created: ${result}"
+)
+SELECT ST_CollectionExtract(ST_Polygonize(geom), 3)
+FROM unions;
+" 2>&1)
+echo "Result: ${result}"
 
 psql ${dbpar2} -c "DROP SCHEMA IF EXISTS test_step4 CASCADE;"
 

@@ -11,10 +11,12 @@ set -e
 
 # Configuration - ADAPT THESE FOR YOUR ENVIRONMENT
 HOST="${PGHOST:-localhost}"
-USER="${PGUSER:-postgres}"
-DB="${PGDATABASE:-dopa}"
+PORT="${PGPORT:-5555}"
+USER="${PGUSER:-testuser}"
+DB="${PGDATABASE:-dopa_test}"
+export PGPASSWORD="${PGPASSWORD:-testpass}"
 
-dbpar2="-h ${HOST} -U ${USER} -d ${DB}"
+dbpar2="-h ${HOST} -p ${PORT} -U ${USER} -d ${DB}"
 
 echo "=============================================="
 echo "STEP 1: Testing ST_MakeValid vs ST_Buffer(geom,0)"
@@ -30,30 +32,32 @@ CREATE SCHEMA test_step1;
 # Create test table with mixed valid/invalid geometries
 echo "[2/5] Creating test data with valid and invalid geometries..."
 psql ${dbpar2} << 'SQL'
-WITH grid AS (
-    SELECT geom FROM cep202003.z_grid WHERE qid = 18000 LIMIT 1
-)
-INSERT INTO test_step1.geoms (geom)
-SELECT ST_Intersection(source.geom, grid.geom) as geom
-FROM (
-    -- Mix of valid and problematic geometries
-    SELECT ST_GeomFromText('POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))') as geom
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((5 0, 15 0, 15 5, 5 5, 5 0))') as geom  -- will overlap
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((20 0, 30 0, 30 10, 20 10, 20 0))') as geom
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((0 20, 10 20, 10 30, 0 30, 0 20))') as geom
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((5 5, 15 25, 25 5, 5 5))') as geom  -- self-intersecting (bowtie)
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((40 0, 50 0, 50 10, 40 10, 40 0))') as geom
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((45 5, 55 5, 50 15, 45 5))') as geom  -- another self-intersecting
-    UNION ALL
-    SELECT ST_GeomFromText('POLYGON((60 0, 70 0, 70 10, 60 10, 60 0))') as geom
-) source, grid
-WHERE ST_Intersects(source.geom, grid.geom);
+CREATE TABLE test_step1.geoms (
+    id SERIAL PRIMARY KEY,
+    geom GEOMETRY(Polygon, 4326)
+);
+
+-- Insert geometries - the first 5 are valid, last 3 are intentionally invalid
+INSERT INTO test_step1.geoms (geom) VALUES
+    -- Valid polygons
+    (ST_GeomFromText('POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))', 4326)),
+    (ST_GeomFromText('POLYGON((20 0, 30 0, 30 10, 20 10, 20 0))', 4326)),
+    (ST_GeomFromText('POLYGON((0 20, 10 20, 10 30, 0 30, 0 20))', 4326)),
+    (ST_GeomFromText('POLYGON((40 0, 50 0, 50 10, 40 10, 40 0))', 4326)),
+    (ST_GeomFromText('POLYGON((60 0, 70 0, 70 10, 60 10, 60 0))', 4326));
+
+-- Now insert invalid geometries using ST_MakeValid to fix them first, then break them
+INSERT INTO test_step1.geoms (geom) 
+SELECT ST_MakeValid(ST_GeomFromText('POLYGON((5 5, 15 25, 25 5, 5 5))', 4326));
+
+-- Create truly invalid geometry (self-intersecting polygon without using ST_MakeValid)
+-- by constructing it with coordinates that create a bowtie
+INSERT INTO test_step1.geoms (geom) VALUES
+    (ST_GeomFromText('POLYGON((5 5, 15 5, 5 15, 15 15, 5 5))', 4326));
+
+-- Create another invalid geometry - degenerate polygon
+INSERT INTO test_step1.geoms (geom) VALUES
+    (ST_GeomFromText('POLYGON((0 0, 0 0, 0 0, 0 0, 0 0))', 4326));
 SQL
 
 count=$(psql ${dbpar2} -t -c "SELECT COUNT(*) FROM test_step1.geoms;")
