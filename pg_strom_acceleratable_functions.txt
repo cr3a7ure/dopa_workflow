@@ -1,0 +1,30 @@
+flatttening/00_create_infrastructure.sh:
+  f_clip: ST_INTERSECTS (line 351), ST_WITHIN (line 356)
+  f_pop_atts_tile: ST_CONTAINS (line 562)
+
+flatttening/z_do_it_all.sh:
+  tile assignment: ST_CONTAINS (line 894)
+
+processing/cep/cep_202009/sql/fix_country.sql:
+  country assignment: ST_INTERSECTS (line 13)
+
+processing/cep/cep_202003/202003_fix_cep_overlaps.sql:
+  FID assignment: ST_INTERSECTS (line 9)
+
+processing/cep/cep_derived_indicators/202009/indicators/sql/010_cep_atts_indexes.sql:
+  grid creation: ST_INTERSECTS (line 28)
+
+processing/species/irreplaceability/species_irr_code.sql:
+  species/cep intersection: ST_INTERSECTS (line 43)
+
+preprocessing/ecoregions_2020/flattening/sql/teow_fix_overlaps.sql:
+  overlap detection: ST_INTERSECTS (line 16)
+
+preprocessing/ecoregions_2020/flattening/sql/teow_find_overlaps.sql:
+  overlap search: ST_INTERSECTS (line 4)
+
+preprocessing/admin_2026/02-postgis-workflow-land.sql:
+  country assignment: ST_INTERSECTS (line 16)
+
+various/IUCN_GET/iucn_get.sql:
+  species/GET intersection: ST_INTERSECTS (line 182)
