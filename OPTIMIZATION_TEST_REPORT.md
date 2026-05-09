@@ -1,7 +1,7 @@
 # DOPA Workflow CPU Optimization - Complete Report
 
 **Date:** 2026-05-09
-**Branch:** feat/refactor-cpu (22 commits ahead of master)
+**Branch:** feat/refactor-cpu (26 commits ahead of master)
 **Status:** Implementation Complete - Ready for Merge
 
 ---
@@ -15,7 +15,7 @@ This report documents comprehensive CPU optimizations applied to the DOPA geospa
 - **1.4x speedup** on species irreplaceability (PARALLEL SAFE)
 - **17 partial indexes** added to species schema
 - **5 optimization functions** created for preprocessing
-- **6 CEP indicator SQL files** optimized with single-pass CTE pattern
+- **9 CEP indicator SQL files** optimized with single-pass CTE pattern
 - **100% output correctness** verified across all tests
 
 ---
@@ -242,6 +242,9 @@ processing/species/
 └── species_2020/sql/add_species_indexes.sql (17 indexes)
 
 processing/cep/cep_derived_indicators/202009/indicators/sql/
+├── 100_200_cep_information_conservation_optimized.sql (Consolidated 15→4 tables)
+├── 1105_cep_pressure_population_optimized.sql          (Combined density CTE)
+├── 1300_cep_water_surface_inland_optimized.sql         (cat IN pattern)
 ├── 301_cep_carbon_above_ground_optimized.sql      (Single-pass CTE)
 ├── 302_cep_carbon_below_ground_optimized.sql      (Single-pass CTE)
 ├── 303_cep_carbon_soil_organic_optimized.sql       (Single-pass CTE)
@@ -272,10 +275,13 @@ Root level:
 | Single-pass CTE with FILTER aggregation | 301-304, 602-603 _optimized.sql | Reduces 6 temp tables → 3 queries |
 | Indexes on JOIN columns | All optimized files | Parallel execution support |
 
-### Files Created (6 total)
+### Files Created (9 total)
 
 | File | Indicator | Pattern |
 |------|-----------|---------|
+| 100_200_cep_information_conservation_optimized | Conservation coverage | 15→4 temp tables with FILTER |
+| 1105_cep_pressure_population_optimized | Population pressure | Combined density CTE |
+| 1300_cep_water_surface_inland_optimized | Water surface | Single-pass with cat IN pattern |
 | 301_cep_carbon_above_ground_optimized | Carbon above ground | Single-pass CTE + FILTER |
 | 302_cep_carbon_below_ground_optimized | Carbon below ground | Single-pass CTE + FILTER |
 | 303_cep_carbon_soil_organic_optimized | Soil organic carbon | Single-pass CTE + FILTER |
@@ -327,9 +333,6 @@ FROM aggregated GROUP BY country;
 ### Files Not Optimized (Different Patterns)
 
 - 010_cep_atts_indexes.sql - Schema-level indexes
-- 100_200_cep_information_conservation_aggregations.sql - Complex multi-table pattern
-- 1105_cep_pressure_population.sql - Population-specific indicator
-- 1300_cep_water_surface_inland_aggregations.sql - Complex category logic
 - cep_r_univar_continuous_quantity.sql - Generic psql template with variables
 
 ---
@@ -338,7 +341,7 @@ FROM aggregated GROUP BY country;
 
 | Component | Status | Potential |
 |-----------|--------|-----------|
-| CEP derived indicators | ✅ 6 files optimized | 50% reduction per indicator |
+| CEP derived indicators | ✅ 9 files optimized | 50% reduction per indicator |
 | Species import (ogr_fdw) | ✅ Parallel import script | 2-4x parallelization |
 | Preprocessing batch fixes | Implemented | Ready for production use |
 
@@ -354,7 +357,7 @@ All optimizations have been validated and produce identical output to the master
 - **17 partial indexes** on species schema JOIN columns
 - **5 optimization functions** for preprocessing
 - **Parallel species import** script for 2-4x speedup
-- **6 CEP indicator optimizations** with single-pass CTE pattern
+- **9 CEP indicator optimizations** with single-pass CTE pattern
 - **100% output correctness** verified across all tests
 
 The branch is ready for merge when authorized.
