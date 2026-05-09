@@ -463,7 +463,7 @@ BEGIN
 
 sql :='
 INSERT INTO '||ischema||'.db_tiled_temp(qid,fid,source,geom,sqkm)
-SELECT '||iqid||' qid,fid,''')||itable||''' source,geom,sqkm
+SELECT '||iqid||' qid,fid,''''||itable||'''' source,geom,sqkm
 FROM '||ischema||'.da_tiled_'||itable||' WHERE qid='||iqid||' AND valid IS NULL and st_geometrytype IS NULL;';
 EXECUTE sql USING iqid,ischema,itable;
 
