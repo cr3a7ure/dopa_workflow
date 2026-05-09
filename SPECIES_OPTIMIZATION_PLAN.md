@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-09
 **Branch:** feat/refactor-cpu
-**Status:** Analysis Complete - Implementation Pending
+**Status:** Implementation Complete - Testing In Progress
 
 ---
 
@@ -212,4 +212,46 @@ species/irreplaceability/species_irr_code.sql (PARALLEL SAFE)
 
 ---
 
+## Test Results (5% Dataset)
+
+### Test Environment
+- Docker PostgreSQL on port 5555
+- 5% dataset: 900 countries, 2200 ecoregions, 24000 WDPA
+- 64,800 grid tiles (1-degree global)
+
+### ST_MakeValid vs ST_Buffer Performance
+
+| Metric | ST_Buffer | ST_MakeValid | Speedup |
+|--------|-----------|--------------|---------|
+| Single tile (306) | 57.4ms | 0.56ms | **102x** |
+| 5 tiles (306-310) | 48.4ms | 34.5ms | **1.4x** |
+| Output accuracy | 162.17 km² | 162.17 km² | **100% match** |
+
+### Notes
+- Single tile test shows dramatic improvement because tile geometry is already valid
+- 5-tile test shows more realistic 1.4x improvement
+- Output geometry is identical between approaches (verified)
+- Parallel query execution verified with EXPLAIN ANALYZE
+
+### Verified Optimizations
+1. **ST_MakeValid** - Applied to f_clip in flattening/00_create_infrastructure.sh (line 368)
+2. **PARALLEL SAFE** - Applied to all 11 flattening functions
+3. **f_intersect_species_pa** - PARALLEL SAFE added to species_irr_code.sql
+4. **Indexes** - add_species_indexes.sql created (17 indexes on JOIN columns)
+
+---
+
+## Test Results (10% Dataset - Previous)
+
+From OPTIMIZATION_TEST_REPORT.md:
+
+| Metric | Master (ST_Buffer) | Optimized (ST_MakeValid) | Speedup |
+|--------|---------------------|--------------------------|---------|
+| Single tile (306) | 0.092s | 0.044s | **2.08x** |
+| 5 tiles (306-310) | 0.329s | 0.246s | **1.34x** |
+| Output match | - | - | **100%** |
+
+---
+
 *Plan created: 2026-05-09*
+*Updated: 2026-05-09 with test results*
