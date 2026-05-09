@@ -1,0 +1,17 @@
+CREATE INDEX idx_mt_attributes_id_no ON species.mt_attributes(id_no);
+CREATE INDEX idx_mt_attributes_category ON species.mt_attributes(category);
+CREATE INDEX idx_mt_attributes_endemic ON species.mt_attributes(endemic) WHERE endemic IS TRUE;
+CREATE INDEX idx_dt_species_threatened_id_no ON species.dt_species_threatened(id_no);
+CREATE INDEX idx_dt_species_country_endemics_id_no ON species.dt_species_country_endemics(id_no);
+CREATE INDEX idx_dt_species_ecosystems_id_no ON species.dt_species_ecosystems(id_no);
+CREATE INDEX idx_lt_species_countries_id_no ON species.lt_species_countries(id_no);
+CREATE INDEX idx_lt_species_habitats_id_no ON species.lt_species_habitats(id_no);
+CREATE INDEX idx_lt_species_threats_id_no ON species.lt_species_threats(id_no);
+CREATE INDEX idx_lt_species_conservation_needed_id_no ON species.lt_species_conservation_needed(id_no);
+CREATE INDEX idx_lt_species_research_needed_id_no ON species.lt_species_research_needed(id_no);
+CREATE INDEX idx_lt_species_stresses_id_no ON species.lt_species_stresses(id_no);
+CREATE INDEX idx_lt_species_usetrade_id_no ON species.lt_species_usetrade(id_no);
+CREATE INDEX idx_attributes_202001_id_no ON species_202001.attributes(id_no);
+CREATE INDEX idx_attributes_202001_category ON species_202001.attributes(category);
+CREATE INDEX idx_fb_atts_all_cid ON species_202001_corals.fb_atts_all(cid);
+CREATE INDEX idx_fb_atts_all_species ON species_202001_corals.fb_atts_all USING GIN(species);
