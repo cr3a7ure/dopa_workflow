@@ -1,0 +1,68 @@
+version: '3.8'
+
+x-postgres-base: &postgres-base
+  POSTGRES_DB: dopa
+  POSTGRES_USER: testuser
+  POSTGRES_PASSWORD: testpass
+  POSTGRES_HOST_AUTH_METHOD: trust
+
+x-postgres-health: &postgres-health
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U testuser -d dopa"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
+services:
+  postgres-pgstrom:
+    <<: *postgres-base
+    image: nvidia/cuda:12.2.0-base-ubuntu22.04
+    container_name: dopa-postgis-pgstrom
+    ports:
+      - "5555:5432"
+    volumes:
+      - ./flattening/sql/pg_strom_config.sql:/docker-entrypoint-initdb.d/02-pg_strom_config.sql:ro
+      - pgstrom_data:/var/lib/postgresql/data
+    command: >
+      bash -c '
+        export DEBIAN_FRONTEND=noninteractive &&
+        apt-get update &&
+        apt-get install -y curl gnupg postgresql-16 postgresql-server-dev-16 &&
+        curl -fsSL https://download.postgresql.org/pub/repos/apt/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgstrom-keyring.gpg &&
+        echo "deb [signed-by=/usr/share/keyrings/pgstrom-keyring.gpg] https://download.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" > /etc/apt/sources.list.d/pgstrom.list &&
+        apt-get update &&
+        apt-get install -y postgresql-16-pg-strom postgresql-16-postgis-3 &&
+        rm -rf /var/lib/apt/lists/* &&
+        mkdir -p /var/run/postgresql && chown postgres:postgres /var/run/postgresql &&
+        su - postgres -c "pg_ctl -D /var/lib/postgresql/data -o '\''-c config_file=/etc/postgresql/16/main/postgresql.conf'\'' start" &&
+        sleep 3 &&
+        su - postgres -c "psql -c \"ALTER USER testuser WITH PASSWORD '\''testpass'\'';\"" &&
+        su - postgres -c "psql -c \"CREATE EXTENSION pg_strom;\"" 2>/dev/null || true &&
+        su - postgres -c "psql -c \"SELECT pg_stromGPUinfo();\"" 2>/dev/null || echo "PG-Strom loaded, GPU info not available" &&
+        tail -f /dev/null
+      '
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    shm_size: 2gb
+    <<: *postgres-health
+
+  postgres-cpu:
+    <<: *postgres-base
+    image: kartoza/postgis:16-3.4
+    container_name: dopa-postgis-cpu
+    ports:
+      - "5556:5432"
+    volumes:
+      - cpu_data:/var/lib/postgresql/data
+      - ./flattening/sql/pg_strom_config.sql:/docker-entrypoint-initdb.d/02-pg_strom_config.sql:ro
+    shm_size: 512mb
+    <<: *postgres-health
+
+volumes:
+  pgstrom_data:
+  cpu_data:
