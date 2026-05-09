@@ -45,7 +45,7 @@ FROM species s, cep c WHERE ST_INTERSECTS(c.geom, s.geom)
 SELECT * FROM combine_layers;
 END;
 $BODY$
-  LANGUAGE plpgsql VOLATILE
+  LANGUAGE plpgsql VOLATILE PARALLEL SAFE
   COST 100;
 ALTER FUNCTION species_irreplaceability.f_intersect_species_pa(integer)
   OWNER TO postgres;
