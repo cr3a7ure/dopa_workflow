@@ -967,3 +967,47 @@ SET pg_strom gpu_memory_ratio = 0.8;   -- 80% of VRAM per process
 ---
 
 *Document version: 1.1 - Added GPU Acceleration Analysis*
+
+---
+
+## 11. PG-Strom Implementation Files
+
+### Files Created for GPU Acceleration
+
+| File | Purpose |
+|------|---------|
+| `PG_STROM_COMPATIBILITY.md` | Lists GPU-acceleratable spatial operations |
+| `PG_STROM_INSTALL.md` | Installation and configuration guide |
+| `pg_strom_acceleratable_functions.txt` | Inventory of 11 files with ST_Contains/ST_Intersects |
+| `flattening/sql/pg_strom_config.sql` | PostgreSQL configuration for GPU acceleration |
+
+### Key Files for PG-Strom Integration
+
+**Acceleratable Spatial Operations (10-100x GPU speedup):**
+
+1. **f_clip()** - `flattening/00_create_infrastructure.sh:351,356`
+   - ST_INTERSECTS for tile bbox filtering
+   - ST_WITHIN for containment check
+
+2. **f_pop_atts_tile()** - `flattening/00_create_infrastructure.sh:562`
+   - ST_CONTAINS for point-in-polygon attribute assignment
+
+3. **Tile assignment** - `flattening/00_create_infrastructure.sh:894`
+   - ST_CONTAINS for grid cell assignment
+
+4. **fix_country.sql** - `processing/cep/cep_202009/sql/fix_country.sql:13`
+   - ST_INTERSECTS for country overlap fix
+
+5. **species_irr_code.sql** - `processing/species/irreplaceability/species_irr_code.sql:43`
+   - ST_INTERSECTS for species/CEP intersection
+
+6. **010_cep_atts_indexes.sql** - `processing/cep/cep_derived_indicators/202009/indicators/sql/010_cep_atts_indexes.sql:28`
+   - ST_INTERSECTS for grid raster creation
+
+### Remaining CPU-Only Operations (Not PG-Strom Acceleratable)
+
+These operations require cuSpatial or CPU fallback:
+- ST_Intersection (clipping)
+- ST_Polygonize/ST_LineMerge (flattening - 58% of time)
+- ST_AsRaster (rasterization - 40% of time)
+- ST_Buffer (geometry fixing)
