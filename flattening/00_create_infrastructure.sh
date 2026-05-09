@@ -252,6 +252,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_pop_z_grid();
 CREATE FUNCTION ${SCH}.f_pop_z_grid ()
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -277,6 +278,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_pop_o_grid();
 CREATE FUNCTION ${SCH}.f_pop_o_grid ()
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -306,6 +308,7 @@ CREATE OR REPLACE FUNCTION ${SCH}.f_pop_input(
 	ifid integer)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -338,6 +341,7 @@ CREATE OR REPLACE FUNCTION ${SCH}.f_clip(
 	iqid integer)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 DECLARE
 ttile GEOMETRY := (SELECT geom FROM ${SCH}.z_grid WHERE qid=iqid);
@@ -361,7 +365,7 @@ ELSE
 	EXCEPTION
 	WHEN OTHERS THEN
 	INSERT INTO iout
-	SELECT fid,UNNEST(path) path,geom FROM (SELECT fid,(ST_DUMP(ST_MULTI(geom))).* FROM (SELECT fid,ST_INTERSECTION(ttile,st_buffer(geom,0)) geom FROM iselect WHERE fid=rec.fid) c) d;
+	SELECT fid,UNNEST(path) path,geom FROM (SELECT fid,(ST_DUMP(ST_MULTI(geom))).* FROM (SELECT fid,ST_INTERSECTION(ttile,ST_MakeValid(geom)) geom FROM iselect WHERE fid=rec.fid) c) d;
 	END;
 	END LOOP;
 END IF;
@@ -384,6 +388,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_raster(integer,text,text);
 CREATE OR REPLACE FUNCTION ${SCH}.f_raster(iqid integer,ischema text,itable text)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 DECLARE
 sql text;
@@ -419,6 +424,7 @@ CREATE OR REPLACE FUNCTION ${SCH}.f_pop_tiled(
 	iqid integer)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -447,6 +453,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_pop_tiled_temp(integer,text,text);
 CREATE OR REPLACE FUNCTION ${SCH}.f_pop_tiled_temp(iqid integer,ischema text,itable text)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 DECLARE
@@ -456,7 +463,7 @@ BEGIN
 
 sql :='
 INSERT INTO '||ischema||'.db_tiled_temp(qid,fid,source,geom,sqkm)
-SELECT '||iqid||' qid,fid,'''||itable||''' source,geom,sqkm
+SELECT '||iqid||' qid,fid,''')||itable||''' source,geom,sqkm
 FROM '||ischema||'.da_tiled_'||itable||' WHERE qid='||iqid||' AND valid IS NULL and st_geometrytype IS NULL;';
 EXECUTE sql USING iqid,ischema,itable;
 
@@ -483,6 +490,7 @@ CREATE OR REPLACE FUNCTION ${SCH}.f_flatter(
 	iqid integer)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -539,6 +547,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_pop_atts_tile(integer);
 CREATE OR REPLACE FUNCTION ${SCH}.f_pop_atts_tile(iqid integer)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -585,6 +594,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_flat_recode(integer);
 CREATE OR REPLACE FUNCTION ${SCH}.f_flat_recode(iqid integer)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 
 BEGIN
@@ -626,6 +636,7 @@ DROP FUNCTION IF EXISTS ${SCH}.f_pop_o_raster(integer,text);
 CREATE OR REPLACE FUNCTION ${SCH}.f_pop_o_raster(iqid integer,bbit text DEFAULT '16BUI'::text)
     RETURNS void
     LANGUAGE 'plpgsql'
+    PARALLEL SAFE
 AS \$BODY\$
 DECLARE
 rrast raster := (SELECT ST_MakeEmptyRaster(${RCCT},${RCCT},-180,90,(1/${RCC}::double precision),(-1/${RCC}::double precision),0,0,4326) AS rast);
